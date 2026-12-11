@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cermac Baby II">
+<meta name="theme-color" content="#f34e0b">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<link rel="icon" href="assets/icon-180.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cermac Baby II</title>
+<meta name="claude:search" content="Jogo da memória infantil com fotos de uma turma de crianças. Vire duas cartas laranja para achar os pares; ao acertar, a foto ganha animação e uma voz fala o nome. Escolha de tamanho do tabuleiro e fogos de artifício no final.">
+<style>
+:root{--bg:#f34e0b;--fg:#fff;--accent:#1d3f9e;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;align-items:center;padding:8px 12px;user-select:none;-webkit-user-select:none}
+header{display:flex;align-items:center;justify-content:space-between;width:100%;max-width:760px;gap:8px}
+h1{font-size:clamp(16px,4.8vw,26px);margin:0;font-weight:900;text-transform:uppercase;letter-spacing:.5px;color:#fff;text-shadow:0 2px 0 #1d3f9e}
+.stat{font-weight:800;font-size:15px;white-space:nowrap}
+button{font:inherit;font-weight:800;background:var(--accent);color:#fff;border:0;border-radius:12px;padding:10px 16px;cursor:pointer}
+button,select,.card{touch-action:manipulation}
+.land{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+.land body{flex-direction:row;align-items:center;justify-content:center;gap:14px;padding:8px}
+.land #top{display:flex;flex-direction:column;gap:10px;width:160px;flex:none}
+.land header{flex-direction:column;align-items:stretch;gap:8px}
+.land h1{font-size:19px}
+.land .bar{flex-direction:column;align-items:stretch;margin:0}
+.land #grid{margin-top:0;max-width:min(calc(100vw - 220px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)),calc((100vh - 20px) * var(--cols) * .5625 / var(--rows)))}
+.bar{display:flex;gap:8px;align-items:center;justify-content:center;margin-top:6px;width:100%;max-width:760px}
+select{font:inherit;font-weight:800;border-radius:12px;padding:9px 10px;border:0;background:#fff;color:#1d3f9e}
+#grid{--cols:4;--rows:6;display:grid;grid-template-columns:repeat(var(--cols),1fr);gap:clamp(5px,1.4vw,10px);width:100%;max-width:min(900px,calc((100vh - 150px) * var(--cols) * .5625 / var(--rows)));margin-top:8px;perspective:900px}
+@supports (height:100dvh){
+ #grid{max-width:min(900px,calc((100dvh - 150px) * var(--cols) * .5625 / var(--rows)))}
+ .land #grid{max-width:min(calc(100vw - 220px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)),calc((100dvh - 20px) * var(--cols) * .5625 / var(--rows)))}
+}
+.card{position:relative;padding-top:177.78%;transform-style:preserve-3d;-webkit-transform-style:preserve-3d;transition:transform .45s;cursor:pointer}
+.card.flip{transform:rotateY(180deg)}
+.card.done{animation:pop .6s}
+.face{position:absolute;inset:0;top:0;left:0;right:0;bottom:0;border-radius:9%/5%;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden;box-shadow:0 3px 8px rgba(0,0,0,.35);background:#fff}
+.face img,.face video{position:absolute;top:0;left:0;width:100%;height:100%;display:block;object-fit:cover;pointer-events:none}
+.face video{opacity:0;transition:opacity .15s}
+.face video.on{opacity:1}
+.back{background:#f34e0b;border:2px solid rgba(255,255,255,.85)}
+.front{transform:rotateY(180deg)}
+.card.done .face{box-shadow:0 0 0 3px #ffe14d,0 3px 8px rgba(0,0,0,.35)}
+@keyframes pop{0%{transform:rotateY(180deg) scale(1)}50%{transform:rotateY(180deg) scale(1.08)}100%{transform:rotateY(180deg) scale(1)}}
+#win{position:fixed;inset:0;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.75);display:none;align-items:center;justify-content:center;flex-direction:column;gap:14px;color:#fff;text-align:center;padding:20px;overflow:hidden;z-index:5}
+#fw{position:absolute;inset:0;top:0;left:0;width:100%;height:100%;pointer-events:none}
+#win>*:not(canvas){position:relative;z-index:1}
+#win h2{font-size:clamp(26px,8vw,48px);margin:0;color:#ffe14d}
+#ver{position:fixed;bottom:3px;right:8px;font-size:10px;opacity:.5;color:#fff;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="top"><header>
+<h1>Cermac Baby II</h1>
+<div class="stat">Jogadas: <span id="moves">0</span></div>
+<button id="reset">Novo jogo</button>
+</header>
+<div class="bar"><select id="sz" aria-label="Tamanho do jogo">
+<option value="2,3">2×3 · 3 amigos</option>
+<option value="3,4">3×4 · 6 amigos</option>
+<option value="4,4">4×4 · 8 amigos</option>
+<option value="4,5">4×5 · 10 amigos</option>
+<option value="4,6" selected>4×6 · turma toda</option>
+</select><button id="snd" aria-label="Som">🔊 Voz</button></div></div>
+<div id="grid"></div>
+<div id="win"><canvas id="fw"></canvas><h2>🏆 Good Job, Baby Boy!</h2><div id="wmsg" style="font-size:18px"></div><button id="again">Jogar de novo</button></div>
+<div id="ver"></div>
+<script>
+const VERSION="1.0.1";document.getElementById("ver").textContent="v"+VERSION;
+const BACK="assets/verso.jpg";
+// id = nome dos arquivos em assets/fotos, assets/videos e assets/vozes. O primeiro (Matteo) sempre entra no jogo.
+const KIDS=["matteo","adam","ana-clara","benny","filippo","heitor","isabel","maria-araujo","maria-eduarda","maria-luiza","pedro","thomaz"];
+const grid=document.getElementById("grid"),mv=document.getElementById("moves"),win=document.getElementById("win");
+let first=null,lock=false,moves=0,found=0,sound=true,PAIRS=12,size=[4,6];
+let AC=null;const BUF={};
+// Vozes: Web Audio (toca na hora, inclusive no iPad); se não houver, usa <audio>.
+function initAudio(){if(AC)return;try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;AC=new C();
+ const b=AC.createBuffer(1,1,22050),s=AC.createBufferSource();s.buffer=b;s.connect(AC.destination);s.start(0);
+ KIDS.concat("good-job").forEach(k=>{fetch("assets/vozes/"+k+".mp3").then(r=>r.arrayBuffer()).then(a=>new Promise((ok,no)=>AC.decodeAudioData(a,ok,no))).then(d=>{BUF[k]=d}).catch(()=>{})});
+}catch(e){AC=null}}
+function sayName(k){if(!sound)return;try{
+ if(AC&&BUF[k]){if(AC.state==="suspended")AC.resume();const s=AC.createBufferSource();s.buffer=BUF[k];s.connect(AC.destination);s.start(0);return}
+ const a=new Audio("assets/vozes/"+k+".mp3");a.play().catch(()=>{});
+}catch(e){}}
+let voice=null;
+function pickVoice(){try{const v=speechSynthesis.getVoices();voice=v.find(x=>/^en[-_]US/i.test(x.lang))||v.find(x=>/^en/i.test(x.lang))||null}catch(e){}}
+if("speechSynthesis" in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
+function sayEN(t){if(!sound||!("speechSynthesis" in window))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="en-US";if(voice)u.voice=voice;u.pitch=1.15;speechSynthesis.speak(u)}catch(e){}}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function setLayout(){const c=size[0],r=size[1];const land=innerWidth>innerHeight;document.documentElement.classList.toggle("land",land);grid.style.setProperty("--cols",land?r:c);grid.style.setProperty("--rows",land?c:r)}
+function start(){setLayout();PAIRS=size[0]*size[1]/2;
+ grid.innerHTML="";first=null;lock=false;moves=0;found=0;mv.textContent=0;win.style.display="none";
+ const pick=[KIDS[0]].concat(shuffle(KIDS.slice(1)).slice(0,PAIRS-1));
+ const deck=[];pick.forEach(k=>deck.push(k,k));
+ shuffle(deck).forEach(k=>{
+  const c=document.createElement("div");c.className="card";c.dataset.k=k;
+  c.innerHTML='<div class="face back"><img src="'+BACK+'" alt=""></div><div class="face front"><img src="assets/fotos/'+k+'.jpg" alt=""></div>';
+  c.addEventListener("click",()=>flip(c));grid.appendChild(c);
+ });
+}
+// Acertou o par: as duas cartas viram o vídeo animado da criança, uma vez, e depois voltam para a foto.
+function animate(c){const f=c.querySelector(".front");const old=f.querySelector("video");if(old)old.remove();
+ const v=document.createElement("video");v.muted=true;v.defaultMuted=true;v.setAttribute("muted","");v.setAttribute("playsinline","");v.setAttribute("webkit-playsinline","");v.preload="auto";
+ v.src="assets/videos/"+c.dataset.k+".mp4";f.appendChild(v);
+ v.addEventListener("playing",()=>v.classList.add("on"));
+ v.addEventListener("ended",()=>{v.classList.remove("on");setTimeout(()=>v.remove(),200)});
+ const p=v.play();if(p&&p.catch)p.catch(()=>v.remove());
+}
+function flip(c){
+ initAudio();
+ if(lock||c.classList.contains("flip"))return;
+ c.classList.add("flip");
+ if(!first){first=c;return}
+ moves++;mv.textContent=moves;
+ if(first.dataset.k===c.dataset.k){
+  const a=first;first=null;found++;
+  a.classList.add("done");c.classList.add("done");
+  sayName(c.dataset.k);animate(a);animate(c);
+  if(found===PAIRS){lock=true;setTimeout(()=>{document.getElementById("wmsg").textContent="Você achou todos os amigos em "+moves+" jogadas!";win.style.display="flex";fireworks();sayName("good-job");lock=false},3300)}
+ }else{
+  lock=true;const a=first;first=null;
+  setTimeout(()=>{a.classList.remove("flip");c.classList.remove("flip");lock=false},1000);
+ }
+}
+let fwRaf=0;
+function fireworks(){
+ const cv=document.getElementById("fw"),x=cv.getContext("2d"),d=devicePixelRatio||1,W=innerWidth,H=innerHeight;
+ cv.width=W*d;cv.height=H*d;x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,W,H);
+ let ps=[],rk=[];const end=performance.now()+9000;
+ cancelAnimationFrame(fwRaf);
+ function burst(px,py){const h=Math.random()*360;for(let i=0;i<70;i++){const a=Math.PI*2*i/70,s=1.5+Math.random()*3.5;ps.push({x:px,y:py,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:1,h:h+Math.random()*40})}}
+ function loop(now){
+  x.globalCompositeOperation="source-over";x.fillStyle="rgba(0,0,0,.16)";x.fillRect(0,0,W,H);
+  x.globalCompositeOperation="lighter";
+  if(now<end&&Math.random()<.07)rk.push({x:W*(.15+Math.random()*.7),y:H,vy:-(8+Math.random()*3),ty:H*(.12+Math.random()*.35)});
+  rk.forEach(r=>{r.y+=r.vy;r.vy*=.987;x.fillStyle="#ffe14d";x.fillRect(r.x,r.y,3,8);if(r.y<=r.ty||r.vy>-2){r.dead=1;burst(r.x,r.y)}});
+  rk=rk.filter(r=>!r.dead);
+  ps.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.04;p.vx*=.985;p.vy*=.985;p.l-=.012;x.fillStyle="hsla("+p.h+",100%,60%,"+Math.max(p.l,0)+")";x.beginPath();x.arc(p.x,p.y,2.2,0,6.3);x.fill()});
+  ps=ps.filter(p=>p.l>0);
+  if(win.style.display!=="none"&&(now<end||ps.length||rk.length))fwRaf=requestAnimationFrame(loop);
+ }
+ burst(W*.3,H*.3);burst(W*.7,H*.35);
+ fwRaf=requestAnimationFrame(loop);
+}
+document.getElementById("reset").onclick=start;
+document.getElementById("again").onclick=start;
+document.getElementById("sz").onchange=e=>{size=e.target.value.split(",").map(Number);start()};
+document.getElementById("snd").onclick=e=>{initAudio();sound=!sound;e.target.textContent=sound?"🔊 Voz":"🔇 Mudo";if(sound)sayName("matteo");else try{speechSynthesis.cancel()}catch(x){}};
+if(window.matchMedia){const mq=matchMedia("(orientation:landscape)");mq.addEventListener?mq.addEventListener("change",setLayout):mq.addListener(setLayout)}
+addEventListener("resize",setLayout);addEventListener("orientationchange",()=>setTimeout(setLayout,250));
+// Pré-carrega fotos e vídeos para não haver espera ao acertar.
+addEventListener("load",()=>{KIDS.forEach(k=>{new Image().src="assets/fotos/"+k+".jpg";fetch("assets/videos/"+k+".mp4").catch(()=>{})})});
+start();
+</script>
+</body>
+</html>
