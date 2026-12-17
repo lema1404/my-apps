@@ -1,0 +1,40 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Treino</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Treino">
+<script src="common.js"></script>
+<style>
+#dev{display:flex;flex-direction:column}
+a.t{flex:1;display:flex;flex-direction:column;justify-content:center;gap:2px;padding:0 max(28px,var(--pl));text-decoration:none;position:relative;overflow:hidden;transition:filter .15s}
+a.t:active{filter:brightness(.9)}
+a.t:focus-visible{outline:4px solid var(--fg);outline-offset:-8px}
+#hiit{background:var(--h1);color:var(--h1-t);padding-top:var(--pt)}
+#gym{background:var(--h2);color:var(--h2-t);padding-bottom:var(--pb)}
+a.t h1{font-size:min(22cqmin,32cqh);line-height:.95;font-weight:var(--fwb);letter-spacing:var(--lsb);text-transform:var(--tt)}
+a.t p{font-size:min(6.4cqmin,24px);line-height:1.15;max-width:15em;text-transform:none}
+a.t svg{width:min(17cqmin,84px);height:min(17cqmin,84px);margin-bottom:min(3cqmin,14px);flex:none}
+#cfg{position:absolute;z-index:6;top:calc(var(--pt) + 10px);right:calc(max(14px,var(--pl)) );width:46px;height:46px;border-radius:50%;background:var(--h1-t);color:var(--h1);display:grid;place-items:center;font-size:24px;box-shadow:0 0 0 2px var(--h1)}
+#dev[data-o=l]{flex-direction:row}
+#dev[data-o=l] #hiit{padding:0 24px 0 max(28px,var(--pl))}#dev[data-o=l] #gym{padding:0 max(28px,var(--pl)) 0 28px}
+#dev[data-o=l] a.t h1{font-size:min(11cqw,38cqh)}
+#dev[data-o=l] #cfg{top:calc(var(--pt) + 10px);right:calc(max(14px,var(--pl)))}
+#dev[data-o=l] #cfg{background:var(--h2-t);color:var(--h2);box-shadow:0 0 0 2px var(--h2)}
+</style></head><body>
+<div id=dev data-o=p>
+<a class=t id=hiit href="timer.html"><svg viewBox="0 0 24 24" class=s aria-hidden=true><circle cx="12" cy="13.5" r="7"/><path d="M12 13.5V9.5M10 3h4M18.5 6.5l1.2-1.2"/></svg><h1 data-fit>HIIT</h1><p>Tabata, rodadas e cronômetro</p></a>
+<a class=t id=gym href="gym.html"><svg viewBox="0 0 24 24" class=s aria-hidden=true><path d="M3 9.5v5M6 7v10M18 7v10M21 9.5v5M6 12h12"/></svg><h1 data-fit>Academia</h1><p>Descanso entre as séries</p></a>
+<button id=cfg aria-label="Ajustes"></button>
+</div>
+<button id=rot>Girar tela (R)</button>
+<script>
+const $=s=>document.querySelector(s);
+$('#cfg').innerHTML=TRN.IC.set;
+$('#cfg').onclick=()=>TRN.openSettings({app:'home'});
+document.querySelectorAll('h1').forEach(h=>{h._fn=()=>TRN.fit(h,h.parentNode)});
+TRN.frame(()=>document.querySelectorAll('h1').forEach(h=>h._fn()));TRN.sw();
+</script>
+</body></html>
