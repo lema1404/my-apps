@@ -45,7 +45,7 @@ const FF=`@font-face{font-family:'Bebas Neue';src:url(fonts/bebas.woff2) format(
 @font-face{font-family:'Barlow Condensed';src:url(fonts/barlow-700.woff2) format('woff2');font-weight:700;font-display:swap}`;
 
 /* ---------- ajustes salvos ---------- */
-const DEF={theme:'original',snd:1,type:'truck',vol:1,voice:1,voiceName:'',tick:0,vib:1,flash:0,keep:1,ph:{}};
+const DEF={theme:'original',mix:1,snd:1,type:'truck',vol:1,voice:1,voiceName:'',tick:0,vib:1,flash:0,keep:1,ph:{}};
 let S=Object.assign({},DEF,rd('trn2')||{});
 if(!rd('trn2')){const o=(rd('tt1')||{}).set;if(o)['snd','voice','vib','flash','tick'].forEach(k=>{if(o[k]!==undefined)S[k]=o[k]})}
 if(!S.ph||typeof S.ph!=='object')S.ph={};
@@ -165,15 +165,15 @@ function bake(events,total,vol){
  const h=new ArrayBuffer(44),dv=new DataView(h),w4=(o,s)=>{for(let i=0;i<4;i++)dv.setUint8(o+i,s.charCodeAt(i))},dl=n*bps;
  w4(0,'RIFF');dv.setUint32(4,36+dl,true);w4(8,'WAVE');w4(12,'fmt ');dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,1,true);dv.setUint32(24,sr,true);dv.setUint32(28,sr*bps,true);dv.setUint16(32,bps,true);dv.setUint16(34,bits,true);w4(36,'data');dv.setUint32(40,dl,true);
  return{blob:new Blob([h,data.buffer],{type:'audio/wav'}),sr,bits,n,seconds:n/sr}}
-try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+const asType=t=>{try{if(navigator.audioSession)navigator.audioSession.type=t}catch(e){}};
 function Player(){this.au=null;this.url=null;this.ok=false}
-Player.prototype.stop=function(){this.tok=(this.tok||0)+1;const a=this.au;if(a){try{a.pause()}catch(e){}try{a.removeAttribute('src');a.load()}catch(e){}}if(this.url){URL.revokeObjectURL(this.url);this.url=null}this.ok=false};
+Player.prototype.stop=function(){this.tok=(this.tok||0)+1;const a=this.au;asType('auto');if(a){try{a.pause()}catch(e){}try{a.removeAttribute('src');a.load()}catch(e){}}if(this.url){URL.revokeObjectURL(this.url);this.url=null}this.ok=false};
 Player.prototype.play=async function(events,total,gain){
  this.stop();if(!S.snd)return false;const my=this.tok;
  try{const b=bake(events,total||0,S.vol*(gain||1));this.url=URL.createObjectURL(b.blob);
   const a=this.au||(this.au=(()=>{const x=new Audio();x.preload='auto';x.setAttribute('playsinline','');return x})());
-  a.src=this.url;await a.play();if(my!==this.tok)return false;await new Promise(r=>setTimeout(r,400));if(my!==this.tok)return false;if(a.paused||a.currentTime<.05){this.stop();return false}this.ok=true;
-  try{if('mediaSession' in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:'Treino',artist:'Contagem em andamento'});['play','pause','stop'].forEach(k=>{try{navigator.mediaSession.setActionHandler(k,()=>{})}catch(e){}})}}catch(e){}
+  asType(S.mix?'ambient':'playback');a.src=this.url;await a.play();if(my!==this.tok)return false;await new Promise(r=>setTimeout(r,400));if(my!==this.tok)return false;if(a.paused||a.currentTime<.05){this.stop();return false}this.ok=true;
+  try{if(!S.mix&&'mediaSession' in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:'Treino',artist:'Contagem em andamento'});['play','pause','stop'].forEach(k=>{try{navigator.mediaSession.setActionHandler(k,()=>{})}catch(e){}})}}catch(e){}
   return true}catch(e){this.ok=false;return false}};
 const cue=new Player(),pv=new Player();
 let AC;const ctx=()=>{AC=AC||new(W.AudioContext||W.webkitAudioContext)();if(AC.state==='suspended')AC.resume();return AC};
@@ -255,7 +255,7 @@ function openSettings(opt){
  function main(){
   return head('Ajustes',false)+`<div class=trn-ls><div class=trn-sec>Tema</div><div class=trn-ths>`+
   TH.map(t=>`<button class="trn-th${t.id===S.theme?' on':''}" data-th=${t.id} style="background:${t.v.bg};color:${t.v.fg};font-family:${t.ff},${t.fb};text-transform:${t.tt};font-weight:${t.fw}"><span class=dots>${['work','rest','prep','cyc'].map(k=>`<i style="background:${t.v[k]}"></i>`).join('')}</span><span>${t.name}</span></button>`).join('')+
-  `</div><div class=trn-sec>Som</div>`+tg('snd','Efeito sonoro','Som do aviso ao fim do descanso e do treino')+nav('sound','Tipo de som',esc(typeName()))+
+  `</div><div class=trn-sec>Som</div>`+tg('snd','Efeito sonoro','Som do aviso ao fim do descanso e do treino')+tg('mix','Tocar junto com a minha música','Spotify e YouTube Music não param. Se o alarme não tocar com outro app aberto, desligue esta opção')+nav('sound','Tipo de som',esc(typeName()))+
   `<div class="trn-row col"><div class=rt><b>Volume do aviso</b><small>O volume do iPhone também precisa estar alto</small></div><input type=range id=trn-vol min=0 max=1 step=.05 value=${S.vol} aria-label="Volume do aviso"></div>`+
   (opt.tick?tg('tick','Som de tique-taque','Um tique a cada segundo'):'')+
   `<div class=trn-sec>Voz</div>`+tg('voice','Assistente de voz','Fala as frases durante o treino')+nav('voice','Falas e voz',esc((pickVoice()||{}).name||'Padrão'),'Edite ou adicione frases')+
